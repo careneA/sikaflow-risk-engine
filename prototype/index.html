@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SikaFlow prototype</title>
+<meta name="claude:search" content="Working prototype of SikaFlow, a cooperative app for cocoa traceability and cash-on-delivery advances to farmers. Users record deliveries, check plots against deforestation rules, request bank advances paid by mobile money, run a Monte Carlo risk engine and export a due-diligence file. Clean teal-and-white operations dashboard in French or English, with sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eeef);--mut:light-dark(#5b6470,#9aa7ab);--rule:light-dark(#dfe3e6,#24343a);--teal:light-dark(#0b5d63,#3fb6bd);--tealbg:light-dark(#e6f1f1,#123236);--warn:light-dark(#9a5b00,#f0b45a);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fbeceb,#3a1a18);--card:light-dark(#f7f9f9,#111d20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:32px;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer;font-weight:600}
+button.ghost{background:transparent;color:var(--teal)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+select,input[type=number]{min-height:44px;padding:0 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--mut)}.small{font-size:13px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.ok{background:var(--tealbg);color:var(--teal)}.no{background:var(--badbg);color:var(--bad)}.wa{background:var(--badbg);color:var(--warn)}.nil{background:var(--card);color:var(--mut)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--teal);color:#fff;padding:22px 0 0}
+header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:44px}
+header .sub{opacity:.85;margin-top:6px}
+.lang button{background:transparent;border:1px solid rgba(255,255,255,.6);min-height:36px;padding:0 10px}
+.lang button[aria-pressed=true]{background:#fff;color:#0b5d63}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:20px;background:rgba(255,255,255,.25)}
+.kpis div{background:#0b5d63;padding:14px 4px 16px}
+.kpis b{display:block;font-size:28px;font-family:"Libre Caslon Text",Georgia,serif;font-weight:400}
+.kpis span{font-size:13px;opacity:.85}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}header h1{font-size:34px}}
+nav{border-bottom:1px solid var(--rule);background:var(--bg);position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:14px 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:var(--teal);border-color:var(--teal)}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div><h1>SikaFlow</h1><div class="sub" id="coopname">Coopérative Agricole de Daloa · Entrepôt Daloa-Nord</div></div>
+   <div class="lang" role="group" aria-label="Langue / Language"><button id="lfr" aria-pressed="true">FR</button> <button id="len" aria-pressed="false">EN</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+ </div>
+</header>
+<nav><div class="wrap" id="tabs"></div></nav>
+
+<style>
+main section{padding:28px 0 40px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+form.card,.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:18px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.note{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--tealbg);font-size:15px}
+.note.bad{background:var(--badbg)}
+.samp{font-size:13px;color:var(--mut);margin:4px 0 16px}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions button{min-height:36px;padding:0 10px;font-size:14px}
+</style>
+<main class="wrap">
+
+<section id="deliveries">
+ <h2 data-i="del_h"></h2>
+ <p class="samp" data-i="sample"></p>
+ <div class="grid2">
+  <form class="card" id="delform">
+   <label for="f_farmer" data-i="farmer"></label><select id="f_farmer"></select>
+   <label for="f_kg" data-i="kg"></label><input id="f_kg" type="number" min="1" step="1" value="640">
+   <label for="f_moist" data-i="moist"></label><input id="f_moist" type="number" min="3" max="20" step="0.1" value="7.2">
+   <label for="f_wh" data-i="wh"></label><select id="f_wh"></select>
+   <div style="margin-top:16px"><button type="submit" data-i="record"></button></div>
+   <div id="delmsg" aria-live="polite"></div>
+  </form>
+  <div>
+   <h3 style="margin:0 0 8px" data-i="checks_h"></h3>
+   <ol id="checks" class="muted" style="padding-left:20px;margin:0"></ol>
+  </div>
+ </div>
+</section>
+
+<section id="lots">
+ <h2 data-i="lots_h"></h2>
+ <p class="muted" data-i="lots_p"></p>
+ <div id="lotmsg" aria-live="polite"></div>
+ <div class="scroll"><table class="stack" id="lottable"></table></div>
+</section>
+
+<style>
+#map{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:10px;background:var(--card)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+</style>
+<section id="farmers">
+ <h2 data-i="far_h"></h2>
+ <p class="muted" data-i="far_p"></p>
+ <div class="grid2">
+  <div><svg id="map" viewBox="0 0 400 320" role="img" aria-label="Plots around Daloa"></svg>
+   <div class="legend"><span><i class="dot" style="background:var(--teal)"></i><span data-i="lg_ok"></span></span><span><i class="dot" style="background:var(--bad)"></i><span data-i="lg_bad"></span></span><span><i class="dot" style="border:2px solid var(--mut)"></i><span data-i="lg_nil"></span></span></div>
+  </div>
+  <div class="scroll"><table class="stack" id="fartable"></table></div>
+ </div>
+</section>
+
+<style>
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}
+@media(max-width:600px){.sliders{grid-template-columns:minmax(0,1fr)}}
+.sliders input[type=range]{width:100%;accent-color:var(--teal);min-height:32px}
+.sliders output{float:right;font-weight:600;font-variant-numeric:tabular-nums}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.big div{border-top:3px solid var(--teal);padding-top:8px}
+.big b{display:block;font-size:30px;font-family:"Libre Caslon Text",Georgia,serif;font-weight:400}
+.big span{font-size:13px;color:var(--mut)}
+.hist .row{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.hist .bar{height:18px;background:var(--teal);border-radius:3px}
+.hist .bar.l{background:var(--bad)}
+</style>
+<section id="risk">
+ <h2 data-i="risk_h"></h2>
+ <p class="muted" data-i="risk_p"></p>
+ <div class="actions" style="margin:12px 0"><button class="ghost" id="pNormal" data-i="p_norm"></button><button class="ghost" id="pCrisis" data-i="p_cris"></button></div>
+ <div class="grid2">
+  <div class="card sliders" id="sliders"></div>
+  <div>
+   <div class="big" id="riskbig"></div>
+   <h3 style="margin:8px 0" data-i="hist_h"></h3>
+   <div class="hist" id="hist"></div>
+   <p class="small muted" data-i="risk_note"></p>
+  </div>
+ </div>
+</section>
+
+<section id="eudr">
+ <h2 data-i="eudr_h"></h2>
+ <p class="muted" data-i="eudr_p"></p>
+ <div class="actions" style="align-items:end;margin-bottom:12px">
+  <div style="flex:1 1 220px"><label for="e_lot" data-i="lot"></label><select id="e_lot"></select></div>
+  <button id="copy" data-i="copy"></button>
+ </div>
+ <div id="eudrmsg" aria-live="polite"></div>
+ <pre class="card" id="json" style="font-size:13px;max-height:420px;margin:0"></pre>
+</section>
+
+<p class="small muted" style="border-top:1px solid var(--rule);padding:16px 0 32px" data-i="foot"></p>
+</main>
+
+<script>
+{
+const T={fr:{
+del_h:"Enregistrer une livraison",sample:"Données d'exemple : producteurs, parcelles et montants sont fictifs. Simulation, aucun argent réel n'est versé.",
+farmer:"Producteur",kg:"Poids net (kg)",moist:"Humidité (%)",wh:"Entrepôt",record:"Enregistrer et vérifier",
+checks_h:"Ce que SikaFlow vérifie à chaque livraison",
+checks:["La parcelle est géolocalisée (point sous 4 ha, polygone au-dessus).","Aucune perte de couvert forestier après le 31/12/2020 sur la parcelle.","Humidité de 8 % ou moins, sinon le lot se dégrade en stock.","Entrepôt certifié par l'ARRE, pour que la banque puisse prendre le stock en garantie.","SikaRisk calcule l'avance maximale et une note de risque A à E."],
+lots_h:"Lots et avances",lots_p:"Chaque lot éligible peut recevoir une avance bancaire versée directement aux producteurs par mobile money. Quand l'exportateur enlève le lot, la banque se rembourse et verse le solde.",
+far_h:"Producteurs et parcelles",far_p:"Registre de la coopérative. Une parcelle signalée bloque les avances jusqu'à vérification.",
+lg_ok:"Conforme",lg_bad:"Perte forestière après 2020",lg_nil:"Non cartographiée",
+risk_h:"SikaRisk : jusqu'où avancer ?",risk_p:"5 000 saisons simulées pour un lot : délai d'enlèvement, défaut de l'exportateur, revente à prix décoté et dégradation en stock. Le moteur recherche le taux d'avance le plus élevé dont la perte moyenne reste sous 0,5 %. Les notes A à E comparent les lots à un taux commun de 65 %.",
+p_norm:"Saison normale",p_cris:"Crise de 2025/26",hist_h:"Perte pour la banque, en % de l'avance",
+risk_note:"Paramètres d'hypothèse, à calibrer sur les données du pilote. La perte inclut les intérêts dus.",
+eudr_h:"Dossier de diligence raisonnable (RDUE)",eudr_p:"Fichier prêt pour l'exportateur : quantité, code SH 1801, géolocalisation de chaque parcelle (GeoJSON) et résultat du contrôle de déforestation.",
+lot:"Lot",copy:"Copier le fichier",copied:"Copié.",copyfail:"Copie refusée par le navigateur : sélectionnez le texte manuellement.",
+foot:"Prototype SikaFlow · hypothèses : prix bord-champ 1 200 FCFA/kg (campagne 2026/27), taux bancaire 12 %/an, commission SikaFlow 1,5 % de l'avance payée par la banque.",
+k_stock:"tonnes en entrepôt",k_adv:"avancé aux producteurs",k_paid:"producteurs payés",k_ready:"lots conformes RDUE",
+tabs:{deliveries:"Livraisons",lots:"Lots et avances",farmers:"Producteurs",risk:"Risque",eudr:"Dossier RDUE"},
+th_lot:"Lot",th_farmer:"Producteur",th_kg:"Poids",th_val:"Valeur",th_days:"Jours en stock",th_eudr:"RDUE",th_score:"Risque",th_adv:"Avance",th_status:"Statut",th_act:"Action",
+th_village:"Village",th_ha:"Surface",th_geo:"Géolocalisation",th_check:"Contrôle forêt",th_del:"Livré",th_paidc:"Payé",th_wallet:"Portefeuille",
+s_stock:"En stock",s_adv:"Avance versée",s_done:"Soldé",s_blocked:"Bloqué",
+a_adv:"Verser l'avance",a_coll:"Enlèvement exportateur",a_map:"Cartographier",
+r_eudr:"parcelle signalée",r_moist:"humidité trop élevée",r_wh:"entrepôt non certifié",r_risk:"risque trop élevé",r_map:"parcelle non cartographiée",
+geo_pt:"Point GPS",geo_poly:"Polygone",geo_none:"Aucune",c_ok:"Conforme",c_bad:"Signalée",c_nil:"À faire",
+wh1:"Entrepôt Daloa-Nord (certifié ARRE)",wh2:"Magasin du village (non certifié)",
+okmsg:(l,a)=>`Lot ${l} enregistré. Éligible : avance proposée de ${a}.`,blkmsg:(l,r)=>`Lot ${l} enregistré mais bloqué : ${r}.`,
+advmsg:(l,a,n,w)=>`Avance de ${a} versée à ${n} sur ${w} pour le lot ${l}.`,
+setmsg:(l,v,a,i,s)=>`Lot ${l} enlevé. Valeur ${v} ; avance remboursée ${a} ; intérêts ${i} ; solde versé au producteur ${s}.`,
+mapmsg:n=>`Parcelle de ${n} cartographiée et contrôlée.`,
+sl:{price:"Prix (FCFA/kg)",rate:"Taux d'avance testé (%)",delay:"Délai moyen d'enlèvement (jours)",def:"Probabilité de défaut exportateur (%)",disc:"Décote de revente (%)",decay:"Dégradation par mois (%)",brate:"Taux bancaire (%/an)"},
+b_rec:"taux d'avance maximal recommandé",b_el:"perte moyenne au taux testé",b_p95:"perte au 95e centile",
+bins:["aucune perte","0 à 1 %","1 à 5 %","5 à 10 %","10 à 25 %","plus de 25 %"],nolot:"Aucun lot conforme"},
+en:{
+del_h:"Record a delivery",sample:"Sample data: farmers, plots and amounts are fictional. Simulation only; no real money moves.",
+farmer:"Farmer",kg:"Net weight (kg)",moist:"Moisture (%)",wh:"Warehouse",record:"Record and check",
+checks_h:"What SikaFlow checks on every delivery",
+checks:["The plot is geolocated (a point under 4 ha, a polygon above).","No tree-cover loss on the plot after 31 Dec 2020.","Moisture at or below 8%, otherwise the lot decays in storage.","An ARRE-certified warehouse, so the bank can take the stock as collateral.","SikaRisk sets the maximum advance and a risk grade from A to E."],
+lots_h:"Lots and advances",lots_p:"Each eligible lot can receive a bank advance paid straight to farmers by mobile money. When the exporter collects the lot, the bank repays itself and releases the balance.",
+far_h:"Farmers and plots",far_p:"The cooperative's registry. A flagged plot blocks advances until it is checked.",
+lg_ok:"Compliant",lg_bad:"Forest loss after 2020",lg_nil:"Not mapped",
+risk_h:"SikaRisk: how much to advance?",risk_p:"5,000 simulated seasons for one lot: offtake delay, exporter default, distressed resale and storage decay. The engine finds the highest advance rate whose mean loss stays under 0.5%. Grades A to E compare lots at a common 65% rate.",
+p_norm:"Normal season",p_cris:"2025/26 crisis",hist_h:"Bank loss, as % of the advance",
+risk_note:"Assumed parameters, to be calibrated on pilot data. Loss includes interest owed.",
+eudr_h:"Due-diligence file (EUDR)",eudr_p:"A file ready for the exporter: quantity, HS code 1801, geolocation of every plot (GeoJSON) and the deforestation check result.",
+lot:"Lot",copy:"Copy file",copied:"Copied.",copyfail:"The browser refused to copy: select the text by hand.",
+foot:"SikaFlow prototype · assumptions: farmgate price 1,200 CFA/kg (2026/27 season), bank rate 12% a year, SikaFlow fee 1.5% of the advance, paid by the bank.",
+k_stock:"tonnes in warehouse",k_adv:"advanced to farmers",k_paid:"farmers paid",k_ready:"EUDR-ready lots",
+tabs:{deliveries:"Deliveries",lots:"Lots and advances",farmers:"Farmers",risk:"Risk",eudr:"EUDR file"},
+th_lot:"Lot",th_farmer:"Farmer",th_kg:"Weight",th_val:"Value",th_days:"Days stored",th_eudr:"EUDR",th_score:"Risk",th_adv:"Advance",th_status:"Status",th_act:"Action",
+th_village:"Village",th_ha:"Area",th_geo:"Geolocation",th_check:"Forest check",th_del:"Delivered",th_paidc:"Paid",th_wallet:"Wallet",
+s_stock:"In stock",s_adv:"Advance paid",s_done:"Settled",s_blocked:"Blocked",
+a_adv:"Pay advance",a_coll:"Exporter collects",a_map:"Map plot",
+r_eudr:"plot flagged",r_moist:"moisture too high",r_wh:"warehouse not certified",r_risk:"risk too high",r_map:"plot not mapped",
+geo_pt:"GPS point",geo_poly:"Polygon",geo_none:"None",c_ok:"Compliant",c_bad:"Flagged",c_nil:"To do",
+wh1:"Daloa-Nord warehouse (ARRE certified)",wh2:"Village store (not certified)",
+okmsg:(l,a)=>`Lot ${l} recorded. Eligible: proposed advance ${a}.`,blkmsg:(l,r)=>`Lot ${l} recorded but blocked: ${r}.`,
+advmsg:(l,a,n,w)=>`Advance of ${a} paid to ${n} on ${w} for lot ${l}.`,
+setmsg:(l,v,a,i,s)=>`Lot ${l} collected. Value ${v}; advance repaid ${a}; interest ${i}; balance paid to the farmer ${s}.`,
+mapmsg:n=>`${n}'s plot mapped and checked.`,
+sl:{price:"Price (CFA/kg)",rate:"Advance rate tested (%)",delay:"Mean offtake delay (days)",def:"Exporter default probability (%)",disc:"Resale discount (%)",decay:"Decay per month (%)",brate:"Bank rate (% a year)"},
+b_rec:"recommended maximum advance rate",b_el:"mean loss at the tested rate",b_p95:"95th-percentile loss",
+bins:["no loss","0 to 1%","1 to 5%","5 to 10%","10 to 25%","over 25%"],nolot:"No compliant lot"}};
+let L='fr';try{L=localStorage.getItem('sf_lang')||'fr'}catch(e){}
+const t=k=>T[L][k];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cfa=n=>Math.round(n).toLocaleString(L==='fr'?'fr-FR':'en-US')+(L==='fr'?' FCFA':' CFA');
+const num=n=>Math.round(n).toLocaleString(L==='fr'?'fr-FR':'en-US');
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+
+/* sample data */
+const PRICE0=1200,BRATE0=12,FEE=0.015;
+const r0=mulberry32(7);
+const names=["Kouadio Yao","Aya N'Guessan","Konan Kouakou","Adjoua Koffi","Brou Amani","Affoué Kouamé","Yao N'Dri","Akissi Tanoh","Koné Mamadou","Ouattara Salimata","Bamba Issouf","Gnagne Ehui"];
+const villages=["Gonaté","Zaïbo","Gadouan","Bédiala"];
+const wallets=["Wave","Orange Money","MTN MoMo","Moov Money"];
+const farmers=names.map((n,i)=>{const ha=+(1.2+r0()*5.5).toFixed(1);return{id:'P'+String(i+1).padStart(3,'0'),name:n,village:villages[i%4],ha,lat:6.877+(r0()-.5)*.3,lon:-6.45+(r0()-.5)*.3,mapped:i!==10&&i!==11,flag:i===6,wallet:wallets[i%4],delivered:0,paid:0}});
+const lots=[];let lotN=0;
+function addLot(fi,kg,moist,wh,days,state){
+ lotN++;const f=farmers[fi];const id='L-'+String(lotN).padStart(4,'0');
+ const lot={id,fi,kg,moist,wh,days,state:'stock',adv:0,paidAt:0};lots.push(lot);f.delivered+=kg;
+ if(state==='adv'||state==='done'){lot.adv=Math.round(maxAdv(lot));lot.state='adv';f.paid+=lot.adv}
+ if(state==='done')settle(lot,true);
+ return lot}
+
+/* risk engine */
+const P={price:PRICE0,rate:65,delay:45,def:5,disc:30,decay:2,brate:BRATE0};
+function draws(p,n,seed,extraDays){
+ const r=mulberry32(seed),s=0.6,mu=Math.log(p.delay)-s*s/2,D=new Float64Array(n),df=new Uint8Array(n);
+ for(let i=0;i<n;i++){const u1=r()||1e-9,u2=r();const z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);df[i]=r()<p.def/100?1:0;D[i]=Math.exp(mu+s*z)+(extraDays||0)+(df[i]?30:0)}
+ return{D,df,n}}
+function losses(p,dr,rate,decayMul){
+ const out=new Float64Array(dr.n),dec=p.decay/100*(decayMul||1);
+ for(let i=0;i<dr.n;i++){const d=dr.D[i];const rec=Math.max(0,1-dec*d/30)*(dr.df[i]?1-p.disc/100:1);const owed=rate*(1+p.brate/100*d/365);out[i]=Math.max(0,owed-rec)/rate}
+ return out}
+function stats(a){const s=Array.from(a).sort((x,y)=>x-y);let m=0;for(const v of s)m+=v;return{mean:m/s.length,p95:s[Math.floor(.95*(s.length-1))],any:s.filter(v=>v>0).length/s.length,sorted:s}}
+function recommend(p,dr,decayMul){let best=0;for(let r=10;r<=90;r++){if(stats(losses(p,dr,r/100,decayMul)).mean<=0.005)best=r/100}return best}
+const lotCache=new Map();
+function lotRisk(lot){
+ const key=lot.id+'|'+lot.days+'|'+lot.moist+'|'+P.price+'|'+P.delay+'|'+P.def+'|'+P.disc+'|'+P.decay+'|'+P.brate;
+ if(lotCache.has(key))return lotCache.get(key);
+ const mul=lot.moist>8?2.5:1,dr=draws(P,2000,2026,lot.days);
+ const rate=recommend(P,dr,mul);const el=stats(losses(P,dr,0.65,mul)).mean;
+ const g=el<.002?'A':el<.005?'B':el<.015?'C':el<.04?'D':'E';
+ const res={rate,grade:g};lotCache.set(key,res);return res}
+const value=lot=>lot.kg*P.price;
+const maxAdv=lot=>value(lot)*lotRisk(lot).rate;
+function reasons(lot){const f=farmers[lot.fi],r=[];if(!f.mapped)r.push(t('r_map'));if(f.flag)r.push(t('r_eudr'));if(lot.moist>8)r.push(t('r_moist'));if(lot.wh!==0)r.push(t('r_wh'));if(lotRisk(lot).rate===0)r.push(t('r_risk'));return r}
+const eudrOk=lot=>farmers[lot.fi].mapped&&!farmers[lot.fi].flag;
+function settle(lot,quiet){
+ const f=farmers[lot.fi],v=value(lot),d=lot.days+P.delay,intr=lot.adv*P.brate/100*d/365,bal=Math.max(0,v-lot.adv-intr);
+ f.paid+=bal;lot.state='done';lot.settle={v,adv:lot.adv,intr,bal};return lot.settle}
+
+addLot(0,820,7.1,0,34,'done');addLot(1,560,7.4,0,21,'adv');addLot(2,1040,6.9,0,12,'adv');addLot(3,430,7.8,0,9,'stock');
+addLot(4,690,9.3,0,15,'stock');addLot(6,500,7.0,0,18,'stock');addLot(7,760,7.2,1,6,'stock');addLot(8,910,7.5,0,3,'stock');
+
+/* rendering */
+function kpis(){
+ const stock=lots.filter(l=>l.state!=='done').reduce((s,l)=>s+l.kg,0)/1000;
+ const adv=lots.reduce((s,l)=>s+l.adv,0);const paidF=new Set(lots.filter(l=>l.adv>0).map(l=>l.fi)).size;
+ const ready=lots.filter(eudrOk).length;
+ document.getElementById('kpis').innerHTML=[[stock.toLocaleString(L==='fr'?'fr-FR':'en-US',{maximumFractionDigits:2}),t('k_stock')],[cfa(adv),t('k_adv')],[paidF+' / '+farmers.length,t('k_paid')],[ready+' / '+lots.length,t('k_ready')]].map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}
+const sections=['deliveries','lots','farmers','risk','eudr'];
+function tabs(){const cur=(location.hash||'#deliveries').slice(1);document.getElementById('tabs').innerHTML=sections.map(s=>`<a href="#${s}" ${s===cur?'aria-current="page"':''}>${esc(t('tabs')[s])}</a>`).join('')}
+function statics(){
+ document.documentElement.lang=L;
+ for(const el of document.querySelectorAll('[data-i]')){const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v}
+ document.getElementById('checks').innerHTML=t('checks').map(c=>`<li>${esc(c)}</li>`).join('');
+ document.getElementById('f_wh').innerHTML=`<option value="0">${esc(t('wh1'))}</option><option value="1">${esc(t('wh2'))}</option>`;
+ const fs=document.getElementById('f_farmer'),keep=fs.value;fs.innerHTML=farmers.map((f,i)=>`<option value="${i}">${esc(f.name)} · ${esc(f.village)}</option>`).join('');if(keep)fs.value=keep;
+ document.getElementById('lfr').setAttribute('aria-pressed',L==='fr');document.getElementById('len').setAttribute('aria-pressed',L==='en')}
+function tag(cls,txt){return `<span class="tag ${cls}">${esc(txt)}</span>`}
+function lotTable(){
+ const h=['th_lot','th_farmer','th_kg','th_val','th_days','th_eudr','th_score','th_adv','th_status','th_act'];
+ const rows=lots.slice().reverse().map(l=>{const f=farmers[l.fi],rs=reasons(l),blocked=rs.length>0,rk=lotRisk(l);
+  const st=l.state==='done'?tag('ok',t('s_done')):l.state==='adv'?tag('ok',t('s_adv')):blocked?tag('no',t('s_blocked')+(L==='fr'?' : ':': ')+rs.join(', ')):tag('nil',t('s_stock'));
+  const act=l.state==='stock'?`<button data-adv="${l.id}" ${blocked?'disabled':''}>${esc(t('a_adv'))} · ${esc(cfa(maxAdv(l)))}</button>`:l.state==='adv'?`<button class="ghost" data-col="${l.id}">${esc(t('a_coll'))}</button>`:'';
+  return `<tr><td>${esc(l.id)}</td><td>${esc(f.name)}</td><td class="num">${num(l.kg)} kg</td><td class="num">${esc(cfa(value(l)))}</td><td class="num">${l.days}</td><td>${eudrOk(l)?tag('ok','OK'):tag('no','✕')}</td><td>${tag(rk.grade<'C'?'ok':rk.grade==='C'?'wa':'no',rk.grade+' · '+Math.round(rk.rate*100)+' %')}</td><td class="num">${l.adv?esc(cfa(l.adv)):''}</td><td>${st}</td><td><div class="actions">${act}</div></td></tr>`}).join('');
+ document.getElementById('lottable').innerHTML=`<thead><tr>${h.map((k,i)=>`<th class="${[2,3,4,7].includes(i)?'num':''}">${esc(t(k))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`}
+function farmerTable(){
+ const h=['th_farmer','th_village','th_ha','th_geo','th_check','th_del','th_paidc','th_wallet'];
+ const rows=farmers.map((f,i)=>{const geo=!f.mapped?t('geo_none'):f.ha>=4?t('geo_poly'):t('geo_pt');const chk=!f.mapped?tag('nil',t('c_nil')):f.flag?tag('no',t('c_bad')):tag('ok',t('c_ok'));
+  return `<tr><td>${esc(f.name)}</td><td>${esc(f.village)}</td><td class="num">${f.ha.toLocaleString(L==='fr'?'fr-FR':'en-US')} ha</td><td>${esc(geo)}${!f.mapped?` <button class="ghost" style="min-height:32px;padding:0 8px;font-size:13px" data-map="${i}">${esc(t('a_map'))}</button>`:''}</td><td>${chk}</td><td class="num">${num(f.delivered)} kg</td><td class="num">${esc(cfa(f.paid))}</td><td>${esc(f.wallet)}</td></tr>`}).join('');
+ document.getElementById('fartable').innerHTML=`<thead><tr>${h.map((k,i)=>`<th class="${[2,5,6].includes(i)?'num':''}">${esc(t(k))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
+ const lat0=6.70,lat1=7.05,lon0=-6.63,lon1=-6.27,X=lo=>20+(lo-lon0)/(lon1-lon0)*360,Y=la=>300-(la-lat0)/(lat1-lat0)*280;
+ const cx=X(-6.45),cy=Y(6.877);
+ document.getElementById('map').innerHTML=`<circle cx="${cx}" cy="${cy}" r="5" fill="var(--ink)"/><text x="${cx+9}" y="${cy+4}" font-size="13" fill="var(--ink)" font-family="Inter">Daloa</text>`+farmers.map(f=>{const x=X(f.lon),y=Y(f.lat),r=4+f.ha*1.3;
+  return f.mapped?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${f.flag?'var(--bad)':'var(--teal)'}" fill-opacity=".75"><title>${esc(f.name)} · ${f.ha} ha</title></circle>`:`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="3 3"><title>${esc(f.name)}</title></circle>`}).join('')+`<text x="20" y="314" font-size="11" fill="var(--mut)" font-family="Inter">${L==='fr'?'Échelle approximative · ~4 km par 10 px':'Approximate scale · ~4 km per 10 px'}</text>`}
+const SL=[['price',800,3000,50],['rate',30,90,1],['delay',10,240,5],['def',0,60,1],['disc',0,60,1],['decay',0,8,0.5],['brate',5,20,0.5]];
+function sliders(){document.getElementById('sliders').innerHTML=SL.map(([k,a,b,s])=>`<div><label for="s_${k}">${esc(t('sl')[k])} <output id="o_${k}">${P[k]}</output></label><input type="range" id="s_${k}" min="${a}" max="${b}" step="${s}" value="${P[k]}"></div>`).join('')}
+function riskView(){
+ const dr=draws(P,5000,2026,0),st=stats(losses(P,dr,P.rate/100,1)),rec=recommend(P,dr,1);
+ const pct=v=>(v*100).toLocaleString(L==='fr'?'fr-FR':'en-US',{maximumFractionDigits:1})+' %';
+ document.getElementById('riskbig').innerHTML=`<div><b>${Math.round(rec*100)} %</b><span>${esc(t('b_rec'))}</span></div><div><b>${pct(st.mean)}</b><span>${esc(t('b_el'))} (${P.rate} %)</span></div><div><b>${pct(st.p95)}</b><span>${esc(t('b_p95'))}</span></div>`;
+ const edges=[[0,0],[0,.01],[.01,.05],[.05,.10],[.10,.25],[.25,1e9]],n=st.sorted.length;
+ const cnt=edges.map(([a,b],i)=>st.sorted.filter(v=>i===0?v===0:v>a&&v<=b).length/n);const mx=Math.max(...cnt);
+ document.getElementById('hist').innerHTML=cnt.map((c,i)=>`<div class="row"><span>${esc(t('bins')[i])}</span><div><div class="bar ${i>1?'l':''}" style="width:${(c/mx*100).toFixed(1)}%"></div></div><span class="num">${pct(c)}</span></div>`).join('')}
+function eudrSel(){const s=document.getElementById('e_lot'),ok=lots.filter(eudrOk),keep=s.value;s.innerHTML=ok.length?ok.map(l=>`<option value="${l.id}">${esc(l.id)} · ${esc(farmers[l.fi].name)} · ${num(l.kg)} kg</option>`).join(''):`<option>${esc(t('nolot'))}</option>`;if(keep&&ok.some(l=>l.id===keep))s.value=keep;eudrJson()}
+function eudrJson(){
+ const l=lots.find(x=>x.id===document.getElementById('e_lot').value);const pre=document.getElementById('json');if(!l){pre.textContent='';return}
+ const f=farmers[l.fi],d=0.5*Math.sqrt(f.ha*10000)/111320;
+ const geom=f.ha>=4?{type:'Polygon',coordinates:[[[f.lon-d,f.lat-d],[f.lon+d,f.lat-d],[f.lon+d,f.lat+d],[f.lon-d,f.lat+d],[f.lon-d,f.lat-d]].map(p=>p.map(v=>+v.toFixed(6)))]}:{type:'Point',coordinates:[+f.lon.toFixed(6),+f.lat.toFixed(6)]};
+ const doc={lot:l.id,commodity:'Cocoa beans',hs_code:'1801',net_mass_kg:l.kg,country_of_production:'CI',cooperative:'Coopérative Agricole de Daloa (sample)',warehouse:l.wh===0?'Daloa-Nord, ARRE certified':'Village store',deforestation_cutoff:'2020-12-31',deforestation_check:{result:'no tree-cover loss detected after cutoff',method:'satellite comparison (prototype placeholder)'},plots:{type:'FeatureCollection',features:[{type:'Feature',properties:{producer_id:f.id,area_ha:f.ha,village:f.village},geometry:geom}]},generated_by:'SikaFlow prototype'};
+ pre.textContent=JSON.stringify(doc,null,2)}
+function all(){statics();tabs();kpis();lotTable();farmerTable();sliders();riskView();eudrSel()}
+
+/* events */
+function msg(id,text,bad){document.getElementById(id).innerHTML=`<div class="note ${bad?'bad':''}">${esc(text)}</div>`}
+document.getElementById('delform').addEventListener('submit',e=>{e.preventDefault();
+ const fi=+document.getElementById('f_farmer').value,kg=Math.max(1,+document.getElementById('f_kg').value||0),m=+document.getElementById('f_moist').value||0,wh=+document.getElementById('f_wh').value;
+ const l=addLot(fi,kg,m,wh,0,'stock');const rs=reasons(l);
+ rs.length?msg('delmsg',t('blkmsg')(l.id,rs.join(', ')),true):msg('delmsg',t('okmsg')(l.id,cfa(maxAdv(l))));
+ kpis();lotTable();farmerTable();eudrSel()});
+document.getElementById('lottable').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.adv){const l=lots.find(x=>x.id===b.dataset.adv),f=farmers[l.fi];l.adv=Math.round(maxAdv(l));l.state='adv';f.paid+=l.adv;msg('lotmsg',t('advmsg')(l.id,cfa(l.adv),f.name,f.wallet))}
+ if(b.dataset.col){const l=lots.find(x=>x.id===b.dataset.col),s=settle(l);msg('lotmsg',t('setmsg')(l.id,cfa(s.v),cfa(s.adv),cfa(s.intr),cfa(s.bal)))}
+ kpis();lotTable();farmerTable()});
+document.getElementById('fartable').addEventListener('click',e=>{const b=e.target.closest('button[data-map]');if(!b)return;const f=farmers[+b.dataset.map];f.mapped=true;farmerTable();lotTable();kpis();eudrSel();msg('lotmsg',t('mapmsg')(f.name))});
+let rt;document.getElementById('sliders').addEventListener('input',e=>{const k=e.target.id.slice(2);P[k]=+e.target.value;document.getElementById('o_'+k).textContent=P[k];clearTimeout(rt);rt=setTimeout(()=>{riskView();lotTable();kpis()},60)});
+function preset(p){Object.assign(P,p);sliders();riskView();lotTable();kpis()}
+document.getElementById('pNormal').addEventListener('click',()=>preset({price:1200,delay:45,def:5,disc:30,decay:2,brate:12}));
+document.getElementById('pCrisis').addEventListener('click',()=>preset({price:1200,delay:150,def:35,disc:55,decay:3,brate:12}));
+document.getElementById('e_lot').addEventListener('change',eudrJson);
+document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('json').textContent);msg('eudrmsg',t('copied'))}catch(err){msg('eudrmsg',t('copyfail'),true)}});
+function setLang(x){L=x;try{localStorage.setItem('sf_lang',x)}catch(e){}all()}
+document.getElementById('lfr').addEventListener('click',()=>setLang('fr'));
+document.getElementById('len').addEventListener('click',()=>setLang('en'));
+addEventListener('hashchange',tabs);
+all();
+}
+</script>
+</body>
+</html>
